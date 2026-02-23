@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Potencia y Eficiencia PVT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #f3f4f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .cell-input { width: 100%; background: transparent; text-align: right; outline: none; border-radius: 4px; padding: 4px 8px; transition: all 0.2s; border: 1px solid transparent; }
+        .cell-input:focus { background: #e0f2fe; border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
+        .calculated { background-color: #f9fafb; font-weight: 600; color: #1e40af; }
+        .symbol { font-family: "Times New Roman", Times, serif; font-style: italic; font-weight: bold; }
+        .section-title { @apply bg-gray-100 text-gray-700 uppercase text-xs font-bold px-6 py-2 border-y border-gray-200; }
+        .formula-card { @apply bg-white p-4 rounded-lg border border-gray-200 shadow-sm flex flex-col justify-center items-center text-center; }
+        .math { font-family: "Times New Roman", Times, serif; font-size: 1.1rem; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-5xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
+        <div class="p-6 border-b border-gray-200 text-center bg-gray-50">
+            <h1 class="text-2xl font-bold text-gray-800 uppercase tracking-tight">Cálculo de Potencia y Eficiencia del Prototipo PVT</h1>
+        </div>
+
+        <!-- Configuración de Ubicación -->
+        <div class="p-4 bg-blue-50 border-b border-gray-200 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="font-bold text-blue-800 block text-sm text-center md:text-left">Ubicación (Altitud para ρ):</label>
+                <select id="ciudad" class="mt-1 p-2 border border-blue-200 rounded bg-white text-sm w-full outline-none focus:ring-2 focus:ring-blue-400">
+                    <option value="0">Nivel del Mar (0m)</option>
+                    <option value="540">Monterrey (540m)</option>
+                    <option value="1415" selected>Chihuahua (1,415m)</option>
+                    <option value="2240">Ciudad de México (2,240m)</option>
+                </select>
+            </div>
+            <div>
+                <label class="font-bold text-blue-800 block text-sm text-center md:text-left">Presión Absoluta Local (Pa):</label>
+                <input type="number" id="presion_manual" class="mt-1 p-2 border border-blue-200 rounded bg-white text-sm w-full outline-none focus:ring-2 focus:ring-blue-400" placeholder="Auto-calculado">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 divide-x divide-gray-200">
+            <!-- COLUMNA IZQUIERDA: DATOS DE ENTRADA -->
+            <div>
+                <div class="section-title">Variables de Entrada</div>
+                <table class="w-full text-sm text-left">
+                    <tbody class="divide-y divide-gray-200">
+                        <tr>
+                            <td class="px-6 py-3 font-medium text-gray-900">Irradiancia (<span class="symbol">G</span>)</td>
+                            <td class="px-4 py-2"><input type="number" step="0.01" value="1065.79" class="cell-input" id="irrad"></td>
+                            <td class="px-4 py-3 text-gray-500 text-xs w-16">W/m²</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-3 font-medium text-gray-900">Temp. Ambiente (<span class="symbol">T<sub>amb</sub></span>)</td>
+                            <td class="px-4 py-2"><input type="number" step="0.01" value="20.12" class="cell-input" id="t_amb"></td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">°C</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-3 font-medium text-gray-900">Temp. Salida (<span class="symbol">T<sub>s</sub></span>)</td>
+                            <td class="px-4 py-2"><input type="number" step="0.01" value="30.89" class="cell-input" id="t_sal"></td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">°C</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-3 font-medium text-gray-900">Velocidad Aire (<span class="symbol">v</span>)</td>
+                            <td class="px-4 py-2"><input type="number" step="0.01" value="15.69" class="cell-input" id="vel_viento"></td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">m/s</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-3 font-medium text-gray-900">Diámetro Ducto (<span class="symbol">d</span>)</td>
+                            <td class="px-4 py-2"><input type="number" step="0.01" value="0.10" class="cell-input" id="diam"></td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">m</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-3 font-medium text-gray-900">Área Colector (<span class="symbol">A<sub>c</sub></span>)</td>
+                            <td class="px-4 py-2"><input type="number" step="0.01" value="1.85" class="cell-input" id="area_c"></td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">m²</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-3 font-medium text-gray-900">Potencia Eléc. (<span class="symbol">P<sub>el</sub></span>)</td>
+                            <td class="px-4 py-2"><input type="number" step="0.01" value="250.00" class="cell-input" id="pot_el"></td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">W</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- COLUMNA DERECHA: RESULTADOS -->
+            <div>
+                <div class="section-title">Resultados Calculados</div>
+                <table class="w-full text-sm text-left">
+                    <tbody class="divide-y divide-gray-200">
+                        <tr class="calculated">
+                            <td class="px-6 py-3 font-medium text-gray-900">Diferencial Térmico (<span class="symbol">ΔT</span>)</td>
+                            <td class="px-6 py-3 text-right" id="delta_t">10.77</td>
+                            <td class="px-4 py-3 text-gray-500 text-xs w-16">°C</td>
+                        </tr>
+                        <tr class="calculated">
+                            <td class="px-6 py-3 font-medium text-gray-900">Temperatura Media (<span class="symbol">T<sub>m</sub></span>)</td>
+                            <td class="px-6 py-3 text-right" id="t_med">25.51</td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">°C</td>
+                        </tr>
+                        <tr class="calculated">
+                            <td class="px-6 py-3 font-medium text-gray-900">Área de Ducto (<span class="symbol">A</span>)</td>
+                            <td class="px-6 py-3 text-right" id="area_ducto">0.00785</td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">m²</td>
+                        </tr>
+                        <tr class="calculated">
+                            <td class="px-6 py-3 font-medium text-gray-900">Flujo Volumétrico (<span class="symbol">Q<sub>v</sub></span>)</td>
+                            <td class="px-6 py-3 text-right" id="f_vol">0.1232</td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">m³/s</td>
+                        </tr>
+                        <tr class="calculated">
+                            <td class="px-6 py-3 font-medium text-gray-900">Densidad Aire (<span class="symbol">ρ</span>)</td>
+                            <td class="px-6 py-3 text-right" id="dens">1.001</td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">kg/m³</td>
+                        </tr>
+                        <tr class="calculated">
+                            <td class="px-6 py-3 font-medium text-gray-900">Flujo Másico (<span class="symbol">ṁ</span>)</td>
+                            <td class="px-6 py-3 text-right" id="f_mas">0.1233</td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">kg/s</td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-3 font-medium text-gray-900">Calor Específico (<span class="symbol">C<sub>p</sub></span>)</td>
+                            <td class="px-4 py-2"><input type="number" step="0.001" value="1.006" class="cell-input" id="cp"></td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">kJ/kg·K</td>
+                        </tr>
+                        <tr class="calculated border-t border-gray-300">
+                            <td class="px-6 py-3 font-bold text-blue-700">Potencia Térmica (<span class="symbol">Q̇</span>)</td>
+                            <td class="px-6 py-3 text-right font-bold text-blue-700" id="potencia_kw">1.3361</td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">kW</td>
+                        </tr>
+                        <tr class="calculated bg-yellow-50">
+                            <td class="px-6 py-3 font-medium text-gray-900">Parámetro Reducido (<span class="symbol">X</span>)</td>
+                            <td class="px-6 py-3 text-right" id="param_x">0.0051</td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">°C·m²/W</td>
+                        </tr>
+                        <tr class="calculated bg-green-50">
+                            <td class="px-6 py-3 font-bold text-green-800">Eficiencia Térmica (<span class="symbol">η<sub>th</sub></span>)</td>
+                            <td class="px-6 py-3 text-right font-bold text-green-800" id="eta_th">67.75</td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">%</td>
+                        </tr>
+                        <tr class="calculated bg-orange-50">
+                            <td class="px-6 py-3 font-bold text-orange-800">Eficiencia Eléctrica (<span class="symbol">η<sub>el</sub></span>)</td>
+                            <td class="px-6 py-3 text-right font-bold text-orange-800" id="eta_el">12.68</td>
+                            <td class="px-4 py-3 text-gray-500 text-xs">%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECCIÓN DETALLADA DE METODOLOGÍA -->
+        <div class="p-8 bg-gray-50 border-t border-gray-200">
+            <h2 class="text-xl font-bold text-gray-800 mb-6 uppercase border-l-8 border-blue-600 pl-4">Metodología de Cálculo Detallada</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Bloque 1: Propiedades Físicas -->
+                <div class="formula-card">
+                    <h3 class="font-bold text-blue-800 mb-2 uppercase text-xs">1. Densidad y Flujo</h3>
+                    <div class="math mb-2">ρ = P / (R · T<sub>m</sub>)</div>
+                    <p class="text-[11px] text-gray-600">Calculamos la densidad del aire seco usando la Ley de Gases Ideales, ajustando la presión absoluta <span class="italic">P</span> según la altitud local y la temperatura media <span class="italic">T<sub>m</sub></span> en Kelvin.</p>
+                </div>
+
+                <!-- Bloque 2: Potencia Térmica -->
+                <div class="formula-card">
+                    <h3 class="font-bold text-blue-800 mb-2 uppercase text-xs">2. Potencia Térmica Útil</h3>
+                    <div class="math mb-2">Q̇ = ṁ · C<sub>p</sub> · (T<sub>s</sub> - T<sub>amb</sub>)</div>
+                    <p class="text-[11px] text-gray-600">Representa el calor transferido al flujo de aire. El flujo másico <span class="italic">ṁ</span> (kg/s) es el producto del flujo volumétrico por la densidad calculada.</p>
+                </div>
+
+                <!-- Bloque 3: Eficiencia Térmica -->
+                <div class="formula-card">
+                    <h3 class="font-bold text-green-700 mb-2 uppercase text-xs">3. Eficiencia Térmica (η<sub>th</sub>)</h3>
+                    <div class="math mb-2">η<sub>th</sub> = [ Q̇ / (G · A<sub>c</sub>) ] × 100</div>
+                    <p class="text-[11px] text-gray-600">Relación entre la potencia térmica ganada y la potencia solar total incidente sobre el área del colector (<span class="symbol">A<sub>c</sub></span>).</p>
+                </div>
+
+                <!-- Bloque 4: Eficiencia Eléctrica -->
+                <div class="formula-card">
+                    <h3 class="font-bold text-orange-700 mb-2 uppercase text-xs">4. Eficiencia Eléctrica (η<sub>el</sub>)</h3>
+                    <div class="math mb-2">η<sub>el</sub> = [ P<sub>el</sub> / (G · A<sub>c</sub>) ] × 100</div>
+                    <p class="text-[11px] text-gray-600">Relación entre la potencia eléctrica generada y la potencia solar incidente. Se mide la capacidad de conversión fotovoltaica del panel.</p>
+                </div>
+
+                <!-- Bloque 5: Parámetro X -->
+                <div class="formula-card md:col-span-2">
+                    <h3 class="font-bold text-yellow-700 mb-2 uppercase text-xs">5. Parámetro de Temperatura Reducida (X)</h3>
+                    <div class="math mb-2">X = (T<sub>m</sub> - T<sub>amb</sub>) / G = (T<sub>s</sub> - T<sub>amb</sub>) / (2 · G)</div>
+                    <p class="text-[11px] text-gray-600">Este parámetro normaliza el salto térmico respecto a la irradiancia. Es fundamental para trazar la curva de rendimiento del colector y comparar diferentes condiciones de operación.</p>
+                </div>
+            </div>
+
+            <div class="mt-8 p-4 bg-white rounded-lg border border-dashed border-gray-300 text-[11px] text-gray-500">
+                <p><strong>Nota técnica:</strong> El calor específico del aire (<span class="symbol">C<sub>p</sub></span>) se asume constante en 1.006 kJ/kg·K para el rango de temperaturas de operación (20°C - 60°C). Los cálculos de área de ducto utilizan la sección transversal circular <span class="math">A = π · r²</span>.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const inputs = ['irrad', 't_amb', 't_sal', 'vel_viento', 'diam', 'area_c', 'pot_el', 'cp', 'ciudad', 'presion_manual'];
+        
+        function calculate() {
+            // Entradas
+            const G = parseFloat(document.getElementById('irrad').value) || 0;
+            const t_amb = parseFloat(document.getElementById('t_amb').value) || 0;
+            const t_sal = parseFloat(document.getElementById('t_sal').value) || 0;
+            const v = parseFloat(document.getElementById('vel_viento').value) || 0;
+            const d = parseFloat(document.getElementById('diam').value) || 0;
+            const Ac = parseFloat(document.getElementById('area_c').value) || 1;
+            const Pel = parseFloat(document.getElementById('pot_el').value) || 0;
+            const cp = parseFloat(document.getElementById('cp').value) || 1.006;
+            const h = parseFloat(document.getElementById('ciudad').value) || 0;
+            const p_man = parseFloat(document.getElementById('presion_manual').value);
+
+            // Constantes
+            const P0 = 101325; 
+            const R_aire = 287.05; 
+
+            // Cálculos Intermedios
+            const delta_t = t_sal - t_amb;
+            const t_med_c = (t_sal + t_amb) / 2;
+            const t_med_k = t_med_c + 273.15;
+            
+            const presion = !isNaN(p_man) ? p_man : P0 * Math.pow(1 - (0.0065 * h / 288.15), 5.25588);
+            if (isNaN(p_man)) {
+                document.getElementById('presion_manual').placeholder = Math.round(presion);
+            }
+
+            const dens = presion / (R_aire * t_med_k);
+            const area_ducto = Math.PI * Math.pow((d / 2), 2);
+            const f_vol = v * area_ducto;
+            const f_mas = f_vol * dens;
+
+            // Potencia Térmica
+            const pot_th_kw = f_mas * cp * delta_t;
+            const pot_th_w = pot_th_kw * 1000;
+
+            // Eficiencias
+            const pot_solar_total = G * Ac;
+            const eta_th = pot_solar_total > 0 ? (pot_th_w / pot_solar_total) * 100 : 0;
+            const eta_el = pot_solar_total > 0 ? (Pel / pot_solar_total) * 100 : 0;
+
+            // Parámetro X
+            const param_x = G > 0 ? (t_sal - t_amb) / (2 * G) : 0;
+
+            // Mostrar Resultados
+            document.getElementById('delta_t').innerText = delta_t.toFixed(2);
+            document.getElementById('t_med').innerText = t_med_c.toFixed(2);
+            document.getElementById('area_ducto').innerText = area_ducto.toFixed(5);
+            document.getElementById('f_vol').innerText = f_vol.toFixed(4);
+            document.getElementById('dens').innerText = dens.toFixed(3);
+            document.getElementById('f_mas').innerText = f_mas.toFixed(4);
+            document.getElementById('potencia_kw').innerText = pot_th_kw.toFixed(4);
+            document.getElementById('param_x').innerText = param_x.toFixed(5);
+            document.getElementById('eta_th').innerText = eta_th.toFixed(2);
+            document.getElementById('eta_el').innerText = eta_el.toFixed(2);
+        }
+
+        inputs.forEach(id => document.getElementById(id).addEventListener('input', calculate));
+        document.getElementById('ciudad').addEventListener('change', () => {
+            document.getElementById('presion_manual').value = ''; 
+            calculate();
+        });
+        window.onload = calculate;
+    </script>
+</body>
+</html>
